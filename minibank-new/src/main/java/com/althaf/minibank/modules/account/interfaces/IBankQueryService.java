@@ -1,6 +1,6 @@
 package com.althaf.minibank.modules.account.interfaces;
 
-public interface IBankServiceQuery {
+public interface IBankQueryService {
     public void cekInformasiRekening();
     public void cekListRekening();
     public void cetakMutasi();

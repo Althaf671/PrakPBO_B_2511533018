@@ -1,6 +1,6 @@
 package com.althaf.minibank.modules.account.interfaces;
 
-public interface IBankServiceCommand {
+public interface IBankCommandService {
     public void bukaRekening();
     public void setorTunai();
     public void tarikTunai();

@@ -1,8 +1,8 @@
 package com.althaf.minibank.bootstrap;
 
 import com.althaf.minibank.modules.account.domain.Rekening;
-import com.althaf.minibank.modules.account.implementations.BankServiceCommand;
-import com.althaf.minibank.modules.account.implementations.BankServiceQuery;
+import com.althaf.minibank.modules.account.implementations.BankCommandService;
+import com.althaf.minibank.modules.account.implementations.BankQueryService;
 import static com.althaf.minibank.modules.common.helpers.Printter.bankTerminal;
 import static com.althaf.minibank.modules.common.helpers.Printter.println;
 
@@ -17,8 +17,8 @@ public class App
     
     public static void main(String[] args )
     {
-        BankServiceCommand commandService = new BankServiceCommand();
-        BankServiceQuery queryService = new BankServiceQuery();
+        BankCommandService commandService = new BankCommandService();
+        BankQueryService queryService = new BankQueryService();
 
         while (isRunning) {
             int pilihan = bankTerminal();
@@ -60,6 +60,9 @@ public class App
                 }
                 case 9 -> {
                     queryService.cetakTigaTransaksiTerakhir();
+                }
+                case 10 -> {
+                    commandService.recoveryPin();
                 }
                 default ->{ 
                     println("Pilihan tidak valid.");

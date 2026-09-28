@@ -6,6 +6,8 @@ import java.util.Map;
 
 import com.althaf.minibank.modules.common.abstractions.EntityBase;
 import com.althaf.minibank.modules.common.abstractions.Result;
+import static com.althaf.minibank.modules.common.helpers.Printter.println;
+import static com.althaf.minibank.modules.common.helpers.StringHelper.ensurePinIsDigit;
 import static com.althaf.minibank.modules.common.helpers.StringHelper.isNullOrWhitespace;
 import com.althaf.minibank.modules.common.valueObjects.Email;
 import com.althaf.minibank.modules.common.valueObjects.Money;
@@ -17,7 +19,12 @@ public class Rekening extends EntityBase {
     private String lastName;
     private Money saldo;
     private Email email;
+    private String pin;
     private final ArrayList<Transaksi> riwayatTransaksi;
+
+
+    // state
+    private int pinAttempts;
 
     // getter
     public String getFirstName() { return firstName; }
@@ -25,9 +32,9 @@ public class Rekening extends EntityBase {
     public Money getSaldo() { return saldo; }
     public Email getEmail() { return email; }
     public ArrayList<Transaksi> getRiwayatTransaksi() { return riwayatTransaksi; }
-    
+
     // constructor
-    private Rekening(String i, String fr, String ls, Money no, Email em) {
+    private Rekening(String i, String fr, String ls, Money no, Email em, String pa) {
         super(i);
 
         riwayatTransaksi = new ArrayList<>();
@@ -36,17 +43,28 @@ public class Rekening extends EntityBase {
         lastName = ls;
         saldo = no;
         email = em;
+        pin = pa;
+        pinAttempts = 0;
     }
 
     // factory
-    public static Result<Rekening> register(String fr, String ls, Money no, Email em) {
+    public static Result<Rekening> register(String fr, String ls, Money no, Email em, String pa) {
         Result<Void> validation = validate(fr, ls);
         if (validation.isFailure()) {
             return Result.failure(validation.getError());
         }
 
+        if (!(pa.length() == RekeningConstant.MIN_PIN_LENGTH)) {
+            println(RekeningError.PIN_MUST_BE_6_DIGITS);
+            pa = RekeningConstant.DEFAULT_PIN;
+        } 
+
+        if (!ensurePinIsDigit(pa)) {
+            return Result.failure(RekeningError.PIN_HARUS_BERUPA_ANGKA);
+        }
+
         String i = "REK-" + currentTimeMillis();
-        return Result.success(new Rekening(i, fr, ls, no, em));
+        return Result.success(new Rekening(i, fr, ls, no, em, pa));
     }
 
     // behaviour
@@ -81,6 +99,10 @@ public class Rekening extends EntityBase {
     }
 
     public Result<Void> setorMoney(double no) {
+        if (pinAttempts >= RekeningConstant.BATAS_MASUKIN_PIN) {
+            return Result.failure(RekeningError.AKUN_DIBLOKIR);
+        }
+
         Result<Money> added = saldo.add(no);
         if (added.isFailure()) {
             return Result.failure(added.getError());
@@ -104,6 +126,14 @@ public class Rekening extends EntityBase {
     }
 
     public Result<Void> tarikMoney(double no) {
+        if (pinAttempts >= RekeningConstant.BATAS_MASUKIN_PIN) {
+            return Result.failure(RekeningError.AKUN_DIBLOKIR);
+        }
+
+        if (saldo.getNominal() <= RekeningConstant.MIN_NOMINAL_SALDO) {
+            return Result.failure(RekeningError.CANT_TARIK__KARENA_DIBAWAH_SALDO_MINIMAL);
+        }
+
         Result<Money> subtracted = saldo.sub(no);
         if (subtracted.isFailure()) {
             return Result.failure(subtracted.getError());
@@ -124,6 +154,43 @@ public class Rekening extends EntityBase {
 
         riwayatTransaksi.add(trx.getValue());
         return Result.success(null);
+    }
+
+    public Result<Void> otentikasi(String p) {
+        if (pinAttempts >= RekeningConstant.BATAS_MASUKIN_PIN) {
+            return Result.failure(RekeningError.AKUN_DIBLOKIR);
+        }
+
+        if (!pin.equals(p)) {
+            pinAttempts += 1;
+            return Result.failure(RekeningError.PIN_SALAH);
+        }
+
+        return Result.success(null);
+    }
+
+    public Result<Boolean> gantiPin(String newPin) {
+        if (!(pinAttempts >= RekeningConstant.BATAS_MASUKIN_PIN)) {
+            if (!(newPin.length() == RekeningConstant.MIN_PIN_LENGTH)) {
+                return Result.failure(RekeningError.PIN_MUST_BE_6_DIGITS);
+            } 
+
+            if (!ensurePinIsDigit(newPin)) {
+                return Result.failure(RekeningError.PIN_HARUS_BERUPA_ANGKA);
+            }
+
+            // String prevPin = pin;
+            
+            // if (prevPin.equals(newPin)) {
+            //     return Result.failure(RekeningError.PIN_TIDAK_BOLEH_SAMA);
+            // }
+
+            pin = newPin;
+            pinAttempts = 0;
+            return Result.success(true);
+        } else {
+            return Result.success(false);
+        }
     }
 
     // validator

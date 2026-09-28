@@ -10,7 +10,7 @@ public final class MoneyError {
         Error.create(
             ErrorType.BAD_REQUEST, 
             "BelowMinNominal", 
-            "Nominal tidak boleh lebih kecil dari IDR 100 (Seratus Rupiah).", 
+            "Nominal tidak boleh lebih kecil dari IDR 10.000 (Sepuluh Ribu Rupiah).", 
             DOMAIN);
 
     public static final Error EXCEED_MAX_NOMINAL = 

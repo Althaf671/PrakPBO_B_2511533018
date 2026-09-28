@@ -4,7 +4,7 @@ import java.util.ArrayList;
 
 import com.althaf.minibank.modules.account.domain.Rekening;
 import com.althaf.minibank.modules.account.domain.RekeningError;
-import com.althaf.minibank.modules.account.interfaces.IBankServiceCommand;
+import com.althaf.minibank.modules.account.interfaces.IBankCommandService;
 import com.althaf.minibank.modules.common.abstractions.Result;
 import com.althaf.minibank.modules.common.enums.MoneyCurrency;
 import static com.althaf.minibank.modules.common.helpers.Formatter.formatCurrency;
@@ -17,7 +17,7 @@ import static com.althaf.minibank.modules.common.helpers.ScannerHelper.readStrin
 import com.althaf.minibank.modules.common.valueObjects.Email;
 import com.althaf.minibank.modules.common.valueObjects.Money;
 
-public class BankServiceCommand implements IBankServiceCommand {
+public class BankCommandService implements IBankCommandService {
 
     // attributes
     private static Rekening akunAktif = null;
@@ -27,7 +27,7 @@ public class BankServiceCommand implements IBankServiceCommand {
     public Rekening getAkunAktif() { return akunAktif; }
 
     // constructor
-    public BankServiceCommand() { 
+    public BankCommandService() { 
         listAkun = new ArrayList<>();
     }
 
@@ -51,6 +51,9 @@ public class BankServiceCommand implements IBankServiceCommand {
         writeInput("Pilih mata uang, IDR = 1, USD = 2: ");
         int curr = readInt();
 
+        writeInput("Masukan pin awal anda: ");
+        String pi = readString();
+
         Result<Email> email = Email.create(em);
         if (email.isFailure()) {
             println(email.getError());
@@ -73,7 +76,7 @@ public class BankServiceCommand implements IBankServiceCommand {
             return;
         }
 
-        Result<Rekening> rekening = Rekening.register(fr, ls, money.getValue(), email.getValue());
+        Result<Rekening> rekening = Rekening.register(fr, ls, money.getValue(), email.getValue(), pi);
         if (rekening.isFailure()) {
             println(rekening.getError());
             return;
@@ -114,6 +117,15 @@ public class BankServiceCommand implements IBankServiceCommand {
     public void tarikTunai() {
         if (akunAktif == null) {
             println(RekeningError.NO_REKENING_NOT_FOUND);
+            return;
+        }
+
+        writeInput("Masukan pin anda: ");
+        String pa = readString();
+
+        Result<Void> isAuthenticated = akunAktif.otentikasi(pa);
+        if (isAuthenticated.isFailure()) {
+            println(isAuthenticated.getError());
             return;
         }
 
@@ -160,6 +172,24 @@ public class BankServiceCommand implements IBankServiceCommand {
                 return;
             }
         }
+    }
+
+    public void recoveryPin() {
+        if (akunAktif == null) {
+            println(RekeningError.NO_REKENING_REGISTERED);
+            return;
+        }
+
+        writeInput("Masukan pin baru: ");
+        String pa = readString();
+
+        Result<Boolean> res = akunAktif.gantiPin(pa);
+        if (res.isFailure()) {
+            println(res.getError());
+            return;
+        }
+
+        println("Sukses mengganti pin.");
     }
 
     @Override

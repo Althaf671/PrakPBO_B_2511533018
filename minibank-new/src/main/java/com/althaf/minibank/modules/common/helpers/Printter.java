@@ -44,6 +44,7 @@ public final class Printter {
         println("7. Cetak mutasi (riwayat transaksi)");
         println("8. Hitung total nominal riwayat transaksi");
         println("9. Tiga transaksi terakhir");
+        println("10. Ganti pin");
         println("0. Keluar");
         println("=============================");
         printEmptyLine();

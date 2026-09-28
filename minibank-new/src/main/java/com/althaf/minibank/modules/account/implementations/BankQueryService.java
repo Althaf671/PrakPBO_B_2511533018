@@ -8,13 +8,16 @@ import com.althaf.minibank.modules.account.domain.Rekening;
 import com.althaf.minibank.modules.account.domain.RekeningError;
 import com.althaf.minibank.modules.account.domain.Transaksi;
 import com.althaf.minibank.modules.account.domain.TransaksiError;
-import com.althaf.minibank.modules.account.interfaces.IBankServiceQuery;
+import com.althaf.minibank.modules.account.interfaces.IBankQueryService;
+import com.althaf.minibank.modules.common.abstractions.Result;
 import static com.althaf.minibank.modules.common.helpers.Formatter.formatCurrency;
 import static com.althaf.minibank.modules.common.helpers.Printter.print;
 import static com.althaf.minibank.modules.common.helpers.Printter.printEmptyLine;
 import static com.althaf.minibank.modules.common.helpers.Printter.println;
+import static com.althaf.minibank.modules.common.helpers.Printter.writeInput;
+import static com.althaf.minibank.modules.common.helpers.ScannerHelper.readString;
 
-public class BankServiceQuery implements IBankServiceQuery {
+public class BankQueryService implements IBankQueryService {
 
     // attributes
     private static Rekening akunAktif = null;
@@ -26,7 +29,7 @@ public class BankServiceQuery implements IBankServiceQuery {
     public void setRekening(Rekening rek) { listAkun.add(rek); }
 
     // constructor
-    public BankServiceQuery() {
+    public BankQueryService() {
         listAkun = new ArrayList<>();
     }
 
@@ -71,6 +74,15 @@ public class BankServiceQuery implements IBankServiceQuery {
     public void cetakMutasi() {
         if (akunAktif == null) {
             print(RekeningError.NO_REKENING_NOT_FOUND);
+            return;
+        }
+
+        writeInput("Masukan pin anda: ");
+        String pa = readString();
+
+        Result<Void> isAuthenticated = akunAktif.otentikasi(pa);
+        if (isAuthenticated.isFailure()) {
+            println(isAuthenticated.getError());
             return;
         }
 
