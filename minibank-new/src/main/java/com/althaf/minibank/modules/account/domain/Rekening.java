@@ -15,12 +15,12 @@ import com.althaf.minibank.modules.common.valueObjects.Money;
 public class Rekening extends EntityBase {
 
     // attributes
-    private String firstName;
-    private String lastName;
-    private Money saldo;
-    private Email email;
-    private String pin;
-    private final ArrayList<Transaksi> riwayatTransaksi;
+    protected String firstName;
+    protected String lastName;
+    protected Money saldo;
+    protected Email email;
+    protected String pin;
+    protected final ArrayList<Transaksi> riwayatTransaksi;
 
 
     // state
@@ -34,7 +34,7 @@ public class Rekening extends EntityBase {
     public ArrayList<Transaksi> getRiwayatTransaksi() { return riwayatTransaksi; }
 
     // constructor
-    private Rekening(String i, String fr, String ls, Money no, Email em, String pa) {
+    protected Rekening(String i, String fr, String ls, Money no, Email em, String pa) {
         super(i);
 
         riwayatTransaksi = new ArrayList<>();
@@ -48,7 +48,7 @@ public class Rekening extends EntityBase {
     }
 
     // factory
-    public static Result<Rekening> register(String fr, String ls, Money no, Email em, String pa) {
+    public static Result<Rekening> register(String fr, String ls, Money no, Email em, String pa, Product product) {
         Result<Void> validation = validate(fr, ls);
         if (validation.isFailure()) {
             return Result.failure(validation.getError());
@@ -68,6 +68,50 @@ public class Rekening extends EntityBase {
     }
 
     // behaviour
+    public Result<RekeningTabungan> daftarkanRekeningTabungan(double sukuBunga) {
+
+        Result<RekeningTabungan> rekening = RekeningTabungan.Create(firstName, lastName, saldo, email, pin, sukuBunga);
+        if (rekening.isFailure()) {
+            return Result.failure(rekening.getError());
+        }
+
+        return Result.success(rekening.getValue());
+    }
+
+    public Result<RekeningGiro> daftarkanRekeningGiro(double batasOverdraft) {
+
+        Result<RekeningGiro> rekening = RekeningGiro.Create(firstName, lastName, saldo, email, pin, batasOverdraft);
+        if (rekening.isFailure()) {
+            return Result.failure(rekening.getError());
+        }
+
+        return Result.success(rekening.getValue());
+    }
+
+    public Result<RekeningVip> daftarkanRekeningVip() {
+
+        Result<Money> added = saldo.add(100000);
+        if (added.isFailure()) {
+            return Result.failure(added.getError());
+        }
+
+        Result<RekeningVip> rekening = RekeningVip.Create(firstName, lastName, added.getValue(), email, pin);
+        if (rekening.isFailure()) {
+            return Result.failure(rekening.getError());
+        }
+
+        return Result.success(rekening.getValue());
+    }
+
+    public Result<Debit> daftarkanKartuDebit(double sukuBunga) {
+        Result<Debit> debit = Debit.Add(firstName, lastName, saldo, email, pin, sukuBunga);
+        if (debit.isFailure()) {
+            return Result.failure(debit.getError());
+        }
+
+        return Result.success(debit.getValue());
+    }
+
     public Result<Void> changeName(String fr, String ls) {
         String finalFr = !isNullOrWhitespace(fr)
             ? fr
@@ -116,7 +160,7 @@ public class Rekening extends EntityBase {
         }
 
         String fullName = firstName + lastName;
-        Result<Transaksi> trx = Transaksi.create(fullName, trxMoney.getValue(), JenisRekening.DEBIT);
+        Result<Transaksi> trx = Transaksi.create(fullName, trxMoney.getValue(), JenisRekening.DEBIT, null);
         if (trx.isFailure()) {
             return Result.failure(trx.getError());
         }
@@ -147,7 +191,7 @@ public class Rekening extends EntityBase {
         }
 
         String fullName = firstName + lastName;
-        Result<Transaksi> trx = Transaksi.create(fullName, trxMoney.getValue(), JenisRekening.KREDIT);
+        Result<Transaksi> trx = Transaksi.create(fullName, trxMoney.getValue(), JenisRekening.KREDIT, null);
         if (trx.isFailure()) {
             return Result.failure(trx.getError());
         }

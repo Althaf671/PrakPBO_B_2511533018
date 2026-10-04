@@ -26,7 +26,7 @@ public final class Email extends ValueObjectBase {
 
     // factory
     public static Result<Email> create(String addr) {
-        Result validation = validate(addr);
+        Result<Void> validation = validate(addr);
         if (validation.isFailure()) {
             return Result.failure(validation.getError());
         }

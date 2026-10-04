@@ -64,6 +64,9 @@ public class App
                 case 10 -> {
                     commandService.recoveryPin();
                 }
+                case 11 -> {
+                    commandService.simulasiAkhirBUlan();
+                }
                 default ->{ 
                     println("Pilihan tidak valid.");
                 }

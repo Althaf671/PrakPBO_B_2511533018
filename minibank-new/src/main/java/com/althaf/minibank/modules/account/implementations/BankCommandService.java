@@ -2,8 +2,12 @@ package com.althaf.minibank.modules.account.implementations;
 
 import java.util.ArrayList;
 
+import com.althaf.minibank.modules.account.domain.Product;
 import com.althaf.minibank.modules.account.domain.Rekening;
 import com.althaf.minibank.modules.account.domain.RekeningError;
+import com.althaf.minibank.modules.account.domain.RekeningGiro;
+import com.althaf.minibank.modules.account.domain.RekeningTabungan;
+import com.althaf.minibank.modules.account.domain.RekeningVip;
 import com.althaf.minibank.modules.account.interfaces.IBankCommandService;
 import com.althaf.minibank.modules.common.abstractions.Result;
 import com.althaf.minibank.modules.common.enums.MoneyCurrency;
@@ -18,6 +22,8 @@ import com.althaf.minibank.modules.common.valueObjects.Email;
 import com.althaf.minibank.modules.common.valueObjects.Money;
 
 public class BankCommandService implements IBankCommandService {
+
+    private static final String EMAIL = "althaf@gmail.com";
 
     // attributes
     private static Rekening akunAktif = null;
@@ -42,8 +48,7 @@ public class BankCommandService implements IBankCommandService {
         writeInput("Masukan nama belakang: ");
         String ls = readString();
 
-        writeInput("Masukan alamat email: ");
-        String em = readString();
+        String em = EMAIL;
 
         writeInput("Masukan nominal awal: ");
         double noAwal = readDouble();
@@ -53,6 +58,9 @@ public class BankCommandService implements IBankCommandService {
 
         writeInput("Masukan pin awal anda: ");
         String pi = readString();
+
+        writeInput("Pilih produk: 1. Tabungan Umum | 2. Giro Bisnis | 3. Tabungan VIP");
+        int product = readInt();
 
         Result<Email> email = Email.create(em);
         if (email.isFailure()) {
@@ -76,19 +84,93 @@ public class BankCommandService implements IBankCommandService {
             return;
         }
 
-        Result<Rekening> rekening = Rekening.register(fr, ls, money.getValue(), email.getValue(), pi);
+        Product selectedProduct;
+        switch (product) {
+            case 1 -> selectedProduct = Product.TABUNGAN_UMUM;
+            case 2 -> selectedProduct = Product.GIRO_BISNIS;
+            case 3 -> selectedProduct = Product.VIP;
+            case 4 -> selectedProduct = Product.DEBIT;
+            default -> {
+                println("Pilihan produk tidak valid.");
+                return;
+            }
+        }
+
+        Result<Rekening> rekening = Rekening.register(fr, ls, money.getValue(), email.getValue(), pi, selectedProduct);
         if (rekening.isFailure()) {
             println(rekening.getError());
             return;
         }
 
-        Rekening rek = rekening.getValue();
-        akunAktif = rek;
-        listAkun.add(rek);
+        switch (selectedProduct) {
+            case Product.TABUNGAN_UMUM -> {
+                writeInput("Masukan suku bunga dalam persen: ");
+                double sukuBunga = readDouble();
 
-        String fullName = rek.getFirstName() + " " + rek.getLastName();
-        printEmptyLine();
-        println("Sukses membuka rekening atas nama: " + fullName + ".");
+                Result<RekeningTabungan> rekTab = rekening.getValue().daftarkanRekeningTabungan(sukuBunga);
+                if (rekTab.isFailure()) {
+                    println(rekening.getError());
+                    return;
+                }   
+                
+                RekeningTabungan rek = rekTab.getValue();
+                akunAktif = rek;
+                listAkun.add(rek);
+
+                String fullName = rek.getFirstName() + " " + rek.getLastName();
+                printEmptyLine();
+                println("Sukses membuka rekening tabungan atas nama: " + fullName + " dan Id: " + rek.getId() + ".");
+            }
+            case Product.GIRO_BISNIS -> {
+                writeInput("Masukan suku bunga dalam persen: ");
+                double batasOverdraft = readDouble();
+
+                Result<RekeningGiro> rekG = rekening.getValue().daftarkanRekeningGiro(batasOverdraft);
+                if (rekG.isFailure()) {
+                    println(rekening.getError());
+                    return;
+                }  
+
+                RekeningGiro rek = rekG.getValue();
+                akunAktif = rek;
+                listAkun.add(rek);
+
+                String fullName = rek.getFirstName() + " " + rek.getLastName();
+                printEmptyLine();
+                println("Sukses membuka rekening giro atas nama: " + fullName + " dan Id: " + rek.getId() + ".");
+            }
+            case Product.VIP -> {
+                Result<RekeningVip> rekV = rekening.getValue().daftarkanRekeningVip();
+                if (rekV.isFailure()) {
+                    println(rekening.getError());
+                    return;
+                }  
+
+                RekeningVip rek = rekV.getValue();
+                akunAktif = rek;
+                listAkun.add(rek);
+
+                String fullName = rek.getFirstName() + " " + rek.getLastName();
+                printEmptyLine();
+                println("Sukses membuka rekening VIP atas nama: " + fullName + " dan Id: " + rek.getId() + ".");
+            }
+            // case Product.DEBIT -> {
+            //     Result<Debit> resD = rekening.getValue().daftarkanKartuDebit(100);
+            //     if (resD.isFailure()) {
+            //         println(resD.getError());
+            //         return;
+            //     }
+
+            //     Debit rek = rekD.getValue();
+            //     akunAktif = rek;
+            //     listAkun.add(rek);
+
+            //     String fullName = rek.getFirstName() + " " + rek.getLastName();
+            //     printEmptyLine();
+            //     println("Sukses membuka rekening VIP atas nama: " + fullName + " dan Id: " + rek.getId() + ".");
+            // }
+            default -> println("Produk yang anda pilih tidak tersedia.");
+        }
     }
 
     @Override
@@ -199,4 +281,46 @@ public class BankCommandService implements IBankCommandService {
         printEmptyLine();
         return false;
     }
+
+    @Override
+    public void simulasiAkhirBUlan() {
+        if (akunAktif instanceof RekeningTabungan rekeningTabungan) {
+            Result<Void> rek = rekeningTabungan.tambahBungaAkhirBulan();
+            if (rek.isFailure()) {
+                println(rek.getError());
+                return;
+            }
+
+            println("Sukses melakukan simulasi akhir bulan.");
+        } else {
+            println("Gagal: fitur bunga akhir bulan hanya berlaku untuk rekening tabungan.");
+        }
+    }
+
+    //@Override
+    // public void tarikKartuDebit() {
+    //     if (akunAktif == null) {
+    //         println(RekeningError.NO_REKENING_NOT_FOUND);
+    //         return;
+    //     }
+
+    //     writeInput("Masukan pin anda: ");
+    //     String pa = readString();
+
+    //     Result<Void> isAuthenticated = akunAktif.otentikasi(pa);
+    //     if (isAuthenticated.isFailure()) {
+    //         println(isAuthenticated.getError());
+    //         return;
+    //     }
+
+    //     Result<Void> res = akunAktif.daftarkanKartuDebit(akunAktif);
+    //     if (res.isFailure()) {
+    //         println(res.getError());
+    //         return;
+    //     }
+
+    //     printEmptyLine();
+    //     println("Sukses menarik nominal sebesar " + formatCurrency(noTarik, akunAktif.getSaldo().getCurrency()) + ".");
+    //     println("Sisa saldo anda adalah " + akunAktif.getSaldo() + ".");
+    // }
 }

@@ -29,8 +29,13 @@ public class Transaksi extends EntityBase {
     }
 
     // factory
-    public static Result<Transaksi> create(String fl, Money no, JenisRekening jr) {
-        String i = "TRX-" + jr + "-" + currentTimeMillis() + "-" + fl.toLowerCase();
+    public static Result<Transaksi> create(String fl, Money no, JenisRekening jr, String type) {
+
+
+        String i = type != null 
+            ? "TRX-" + jr + "-" + currentTimeMillis() + "-" + fl.toLowerCase()
+            : "TRX-" + type + jr + "-" + currentTimeMillis() + "-" + fl.toLowerCase();
+            
         return Result.success(new Transaksi(i, fl, no, jr));
     }
 
